@@ -99,5 +99,116 @@
   }catch(error){console.error('Three.js ship scene failed:',error);if(fallback){fallback.textContent='تعذر تشغيل WebGL في هذا المتصفح.';fallback.style.display='grid'}}}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initTitanicScene,{once:true});else initTitanicScene();
   </script>
+<script>
+(() => {
+  'use strict';
+
+  const ship = document.getElementById('shipScene');
+  if (!ship) return;
+
+  let context = null;
+  let isHornPlaying = false;
+
+  function getAudioContext() {
+    if (!context) {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContext) return null;
+      context = new AudioContext();
+    }
+
+    if (context.state === 'suspended') {
+      context.resume().catch(() => {});
+    }
+
+    return context;
+  }
+
+  function playShipHorn() {
+    if (isHornPlaying) return;
+
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    isHornPlaying = true;
+
+    const now = ctx.currentTime;
+    const duration = 4.0;
+    const master = ctx.createGain();
+    const lowpass = ctx.createBiquadFilter();
+    const compressor = ctx.createDynamicsCompressor();
+    const dry = ctx.createGain();
+    const wet = ctx.createGain();
+
+    const delay = ctx.createDelay(1);
+    const feedback = ctx.createGain();
+    const reverbFilter = ctx.createBiquadFilter();
+
+    lowpass.type = 'lowpass';
+    lowpass.frequency.setValueAtTime(780, now);
+    lowpass.frequency.exponentialRampToValueAtTime(520, now + duration);
+    lowpass.Q.value = 1.2;
+
+    compressor.threshold.value = -18;
+    compressor.knee.value = 12;
+    compressor.ratio.value = 5;
+    compressor.attack.value = 0.05;
+    compressor.release.value = 0.55;
+
+    dry.gain.value = 0.82;
+    wet.gain.value = 0.32;
+    delay.delayTime.value = 0.22;
+    feedback.gain.value = 0.22;
+    reverbFilter.type = 'lowpass';
+    reverbFilter.frequency.value = 1500;
+
+    master.gain.setValueAtTime(0.0001, now);
+    master.gain.exponentialRampToValueAtTime(0.24, now + 0.40);
+    master.gain.setValueAtTime(0.24, now + 3.00);
+    master.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    lowpass.connect(dry);
+    lowpass.connect(delay);
+    dry.connect(compressor);
+    delay.connect(feedback);
+    feedback.connect(delay);
+    delay.connect(reverbFilter);
+    reverbFilter.connect(wet);
+    wet.connect(compressor);
+    master.connect(lowpass);
+    compressor.connect(ctx.destination);
+
+    const voices = [
+      { frequency: 65, type: 'sawtooth', volume: 0.48 },
+      { frequency: 98, type: 'triangle', volume: 0.32 },
+      { frequency: 130, type: 'triangle', volume: 0.22 }
+    ];
+
+    voices.forEach((voice, index) => {
+      const oscillator = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      oscillator.type = voice.type;
+      oscillator.frequency.setValueAtTime(voice.frequency, now);
+      oscillator.detune.setValueAtTime(index === 0 ? -7 : index * 4, now);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(voice.volume, now + 0.40);
+      gain.gain.setValueAtTime(voice.volume, now + 3.00);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      oscillator.connect(gain);
+      gain.connect(master);
+      oscillator.start(now);
+      oscillator.stop(now + duration + 0.05);
+    });
+
+    window.setTimeout(() => {
+      isHornPlaying = false;
+    }, duration * 1000);
+  }
+
+  ship.addEventListener('pointerdown', playShipHorn, { passive: true });
+})();
+</script>
 </body>
 </html>
