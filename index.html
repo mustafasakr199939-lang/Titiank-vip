@@ -166,5 +166,518 @@
     byId('conciergeToggle').addEventListener('click',()=>{const panel=byId('chatPanel');const open=panel.classList.toggle('hidden')===false;byId('conciergeToggle').setAttribute('aria-expanded',String(open))});byId('chatClose').addEventListener('click',()=>{byId('chatPanel').classList.add('hidden');byId('conciergeToggle').setAttribute('aria-expanded','false')});document.querySelectorAll('.quick-reply').forEach(button=>button.addEventListener('click',()=>{byId('chatAnswer').textContent=chatReplies[button.dataset.answer]}));
     updateCruiseStatus();setInterval(updateCruiseStatus,60000);renderMenu();setOfferTimer();setInterval(setOfferTimer,1000);const savedGuest=safeGetGuest();if(savedGuest&&savedGuest.name&&savedGuest.memberId)showGuest(savedGuest);
   </script>
+  <style>
+  .titanic-live-ship {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    height: 190px;
+    margin: 0 auto;
+    background: radial-gradient(ellipse at 50% 85%, rgba(22, 69, 99, .42), transparent 62%);
+    cursor: pointer;
+  }
+  .titanic-live-ship svg { width: 100%; height: 100%; }
+  .titanic-live-ship .ship-body {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: titanicShipFloat 7s ease-in-out infinite;
+    transition: filter .3s;
+  }
+  .titanic-live-ship:hover .ship-body,
+  .titanic-live-ship:focus-visible .ship-body {
+    filter: drop-shadow(0 0 12px rgba(243, 229, 171, .55));
+  }
+  .titanic-live-ship .ship-lights {
+    filter: drop-shadow(0 0 5px #ffe59a);
+    animation: titanicShipLights 2.4s ease-in-out infinite alternate;
+  }
+  .titanic-live-ship .ship-wave {
+    fill: none;
+    stroke: rgba(91, 166, 194, .48);
+    stroke-width: 2;
+    animation: titanicWaves 6s ease-in-out infinite alternate;
+  }
+  .titanic-live-ship .ship-wave.wave-lower { animation-delay: -2s; opacity: .6; }
+  @keyframes titanicShipFloat {
+    0%, 100% { transform: translateY(0) rotate(-1deg); }
+    50% { transform: translateY(-7px) rotate(1deg); }
+  }
+  @keyframes titanicShipLights { from { opacity: .65; } to { opacity: 1; } }
+  @keyframes titanicWaves { from { transform: translateX(-10px); } to { transform: translateX(12px); } }
+
+  .titanic-live-radar {
+    display: grid;
+    grid-template-columns: 118px 1fr;
+    align-items: center;
+    gap: 18px;
+    max-width: 760px;
+    margin: 18px auto 28px;
+    padding: 16px 20px;
+    border: 1px solid rgba(212, 175, 55, .35);
+    border-radius: 20px;
+    background: linear-gradient(135deg, rgba(16, 30, 52, .92), rgba(4, 9, 20, .94));
+    box-shadow: 0 16px 44px rgba(0, 0, 0, .22);
+  }
+  .titanic-radar-screen {
+    position: relative;
+    overflow: hidden;
+    width: 112px;
+    aspect-ratio: 1;
+    border: 1px solid rgba(212, 175, 55, .52);
+    border-radius: 50%;
+    background:
+      radial-gradient(circle, transparent 24%, rgba(212, 175, 55, .15) 25%, transparent 26%,
+        transparent 49%, rgba(212, 175, 55, .13) 50%, transparent 51%,
+        transparent 73%, rgba(212, 175, 55, .12) 74%, transparent 75%),
+      linear-gradient(90deg, transparent 49.5%, rgba(212, 175, 55, .18) 50%, transparent 50.5%),
+      linear-gradient(transparent 49.5%, rgba(212, 175, 55, .18) 50%, transparent 50.5%),
+      #071426;
+    box-shadow: inset 0 0 25px rgba(15, 113, 142, .25);
+  }
+  .titanic-radar-screen::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, transparent 0 78%, rgba(212, 175, 55, .65) 100%);
+    animation: titanicRadarSweep 3.2s linear infinite;
+  }
+  .titanic-radar-screen::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 8px;
+    height: 8px;
+    border: 2px solid #fff0b0;
+    border-radius: 50%;
+    background: #d4af37;
+    box-shadow: 0 0 14px #f3e5ab;
+    transform: translate(-50%, -50%);
+    animation: titanicRadarPulse 1.8s ease-out infinite;
+  }
+  @keyframes titanicRadarSweep { to { transform: rotate(360deg); } }
+  @keyframes titanicRadarPulse {
+    0% { box-shadow: 0 0 0 0 rgba(243, 229, 171, .7); }
+    100% { box-shadow: 0 0 0 17px rgba(243, 229, 171, 0); }
+  }
+  .titanic-radar-copy h3 { margin: 0 0 4px; color: #f3e5ab; font-size: 1.2rem; }
+  .titanic-radar-copy p { margin: 0; color: #c1c9d4; font-size: .82rem; }
+  .titanic-radar-status {
+    display: block;
+    margin: 6px 0 9px;
+    color: #f3e5ab;
+    font-size: .76rem;
+  }
+  .titanic-radar-test {
+    border: 1px solid rgba(212, 175, 55, .45);
+    border-radius: 999px;
+    padding: 5px 12px;
+    color: #f3e5ab;
+    background: rgba(212, 175, 55, .09);
+    font: inherit;
+    font-size: .75rem;
+    cursor: pointer;
+  }
+  .titanic-audio-toggle {
+    position: fixed;
+    z-index: 60;
+    top: 88px;
+    left: 16px;
+    min-width: 42px;
+    min-height: 42px;
+    border: 1px solid rgba(243, 229, 171, .6);
+    border-radius: 50%;
+    color: #151a22;
+    background: linear-gradient(145deg, #f3e5ab, #c49a2c);
+    box-shadow: 0 6px 22px rgba(0, 0, 0, .32);
+    font-size: 1.05rem;
+    cursor: pointer;
+  }
+  #menuGrid .menu-item {
+    cursor: pointer;
+    transition: transform .22s, border-color .22s, box-shadow .22s;
+  }
+  #menuGrid .menu-item:hover,
+  #menuGrid .menu-item:focus-visible {
+    outline: none;
+    transform: translateY(-3px);
+    border-color: rgba(212, 175, 55, .7);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, .25), 0 0 18px rgba(212, 175, 55, .1);
+  }
+  .titanic-order-log {
+    max-width: 760px;
+    margin: 22px auto;
+    padding: 16px;
+    border: 1px solid rgba(212, 175, 55, .3);
+    border-radius: 18px;
+    background: rgba(11, 21, 40, .78);
+  }
+  .titanic-order-log h3 { margin: 0 0 10px; color: #f3e5ab; font-size: 1.25rem; }
+  .titanic-order-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .titanic-order-entry {
+    padding: 10px 12px;
+    border: 1px solid rgba(255, 255, 255, .09);
+    border-radius: 12px;
+    color: #dce2eb;
+    background: rgba(255, 255, 255, .035);
+    font-size: .82rem;
+  }
+  .titanic-modal-backdrop {
+    position: fixed;
+    z-index: 110;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    overflow-y: auto;
+    padding: 18px;
+    background: rgba(1, 5, 13, .78);
+    backdrop-filter: blur(9px);
+  }
+  .titanic-modal-backdrop[hidden] { display: none; }
+  .titanic-order-modal {
+    width: min(520px, 100%);
+    max-height: min(88vh, 760px);
+    overflow-y: auto;
+    padding: 22px;
+    border: 1px solid rgba(212, 175, 55, .48);
+    border-radius: 22px;
+    color: #f7f4ed;
+    background: linear-gradient(145deg, rgba(17, 32, 55, .98), rgba(5, 10, 20, .98));
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .58);
+  }
+  .titanic-modal-head { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
+  .titanic-modal-head h2 { margin: 0; color: #f3e5ab; font-size: 1.55rem; }
+  .titanic-modal-close {
+    border: 0;
+    color: #f3e5ab;
+    background: transparent;
+    font-size: 1.7rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .titanic-modal-price { margin: 4px 0 12px; color: #d4af37; font-weight: 800; }
+  .titanic-modal-story { color: #d0d7e1; font-size: .9rem; line-height: 1.9; }
+  .titanic-order-controls { display: flex; align-items: center; gap: 14px; margin: 16px 0 12px; }
+  .titanic-quantity { display: flex; align-items: center; gap: 11px; direction: ltr; }
+  .titanic-quantity button {
+    width: 38px;
+    height: 38px;
+    border: 1px solid rgba(212, 175, 55, .45);
+    border-radius: 10px;
+    color: #f3e5ab;
+    background: rgba(212, 175, 55, .09);
+    font-size: 1.2rem;
+    cursor: pointer;
+  }
+  .titanic-quantity output { min-width: 22px; color: #fff; text-align: center; font-weight: 800; }
+  .titanic-order-modal label { display: block; margin: 10px 0 5px; color: #f3e5ab; font-size: .82rem; }
+  .titanic-order-modal textarea {
+    width: 100%;
+    min-height: 76px;
+    resize: vertical;
+    border: 1px solid rgba(255, 255, 255, .16);
+    border-radius: 12px;
+    padding: 10px;
+    color: #fff;
+    background: rgba(2, 7, 16, .7);
+    font: inherit;
+  }
+  .titanic-order-total { margin: 10px 0; color: #f3e5ab; font-weight: 800; }
+  .titanic-order-confirm { width: 100%; margin-top: 10px; }
+  .titanic-confirmation { padding: 12px 0 2px; text-align: center; }
+  .titanic-confirmation h3 { margin: 0 0 8px; color: #f3e5ab; font-size: 1.4rem; }
+  .titanic-confirmation p { color: #d0d7e1; line-height: 1.8; }
+  @media (max-width: 560px) {
+    .titanic-live-ship { height: 150px; }
+    .titanic-live-radar { grid-template-columns: 84px 1fr; gap: 12px; padding: 13px; }
+    .titanic-radar-screen { width: 80px; }
+    .titanic-radar-copy h3 { font-size: 1.02rem; }
+    .titanic-radar-copy p { font-size: .73rem; }
+    .titanic-order-modal { padding: 18px; }
+    .titanic-audio-toggle { top: 78px; left: 10px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .titanic-live-ship .ship-body, .titanic-live-ship .ship-lights,
+    .titanic-live-ship .ship-wave, .titanic-radar-screen::before,
+    .titanic-radar-screen::after { animation: none !important; }
+  }
+</style>
+
+<div id="titanicAdditions">
+  <button id="titanicAudioToggle" class="titanic-audio-toggle" type="button"
+    aria-label="كتم الأصوات" aria-pressed="false" title="كتم الأصوات">🔊</button>
+
+  <section class="titanic-live-ship" tabindex="0" role="img"
+    aria-label="سفينة تيتانيك تبحر بهدوء فوق أمواج النيل">
+    <svg viewBox="0 0 900 190" aria-hidden="true">
+      <path class="ship-wave" d="M0 139 Q90 126 180 139 T360 139 T540 139 T720 139 T900 139"/>
+      <path class="ship-wave wave-lower" d="M0 158 Q90 145 180 158 T360 158 T540 158 T720 158 T900 158"/>
+      <g class="ship-body">
+        <path d="M245 119 L670 119 L625 151 Q457 164 287 148 Z" fill="#07101f" stroke="#d4af37" stroke-width="3"/>
+        <path d="M292 110 L620 110 L652 120 L265 120 Z" fill="#d4af37"/>
+        <path d="M350 91 L565 91 L610 110 L310 110 Z" fill="#e9dfc2"/>
+        <path d="M381 73 L538 73 L565 91 L350 91 Z" fill="#f3e5ab"/>
+        <path d="M416 56 L503 56 L520 73 L397 73 Z" fill="#d9d4c3"/>
+        <rect x="375" y="68" width="27" height="22" rx="3" fill="#9d3126"/>
+        <rect x="429" y="52" width="24" height="22" rx="3" fill="#a33a2b"/>
+        <rect x="480" y="68" width="27" height="22" rx="3" fill="#9d3126"/>
+        <g class="ship-lights" fill="#ffe59a">
+          <circle cx="340" cy="101" r="3"/><circle cx="372" cy="101" r="3"/>
+          <circle cx="404" cy="101" r="3"/><circle cx="436" cy="101" r="3"/>
+          <circle cx="468" cy="101" r="3"/><circle cx="500" cy="101" r="3"/>
+          <circle cx="532" cy="101" r="3"/><circle cx="564" cy="101" r="3"/>
+          <circle cx="596" cy="101" r="3"/>
+        </g>
+        <path d="M438 48 L438 34 M490 52 L490 39" stroke="#d4af37" stroke-width="3"/>
+      </g>
+    </svg>
+  </section>
+
+  <section class="titanic-live-radar" aria-label="رادار الضيافة الملكية">
+    <div class="titanic-radar-screen" aria-hidden="true"></div>
+    <div class="titanic-radar-copy">
+      <h3>رادار الضيافة الملكية</h3>
+      <p>إشارة حية ترافق رحلتكم على ضفاف النيل.</p>
+      <span class="titanic-radar-status" id="titanicRadarStatus" role="status" aria-live="polite">جارٍ تهيئة الرادار…</span>
+      <button class="titanic-radar-test" id="titanicRadarTest" type="button">اختبار نبضة الرادار</button>
+    </div>
+  </section>
+
+  <section class="titanic-order-log" id="titanicOrderLog" aria-label="سجل طلبات الضيف">
+    <h3>سجل طلبات ضيافتكم</h3>
+    <ul class="titanic-order-list" id="titanicOrderList"></ul>
+  </section>
+
+  <div class="titanic-modal-backdrop" id="titanicOrderBackdrop" hidden>
+    <section class="titanic-order-modal" role="dialog" aria-modal="true"
+      aria-labelledby="titanicModalTitle">
+      <div class="titanic-modal-head">
+        <h2 id="titanicModalTitle"></h2>
+        <button class="titanic-modal-close" type="button" aria-label="إغلاق نافذة الطلب">×</button>
+      </div>
+      <p class="titanic-modal-price" id="titanicModalPrice"></p>
+      <p class="titanic-modal-story" id="titanicModalStory"></p>
+      <div class="titanic-order-controls">
+        <strong>الكمية</strong>
+        <div class="titanic-quantity">
+          <button type="button" id="titanicQtyPlus" aria-label="زيادة الكمية">+</button>
+          <output id="titanicQty" aria-live="polite">١</output>
+          <button type="button" id="titanicQtyMinus" aria-label="إنقاص الكمية">−</button>
+        </div>
+      </div>
+      <label for="titanicOrderNote">ملاحظة خاصة للتحضير</label>
+      <textarea id="titanicOrderNote" maxlength="240" placeholder="اكتبوا تفضيلاتكم للكابتن…"></textarea>
+      <p class="titanic-order-total" id="titanicOrderTotal"></p>
+      <button class="primary-btn titanic-order-confirm" id="titanicConfirmOrder" type="button">تأكيد الطلب الآن ⚓</button>
+    </section>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const additionRoot = document.getElementById('titanicAdditions');
+  if (!additionRoot) return;
+
+  const audioButton = document.getElementById('titanicAudioToggle');
+  const soundStorageKey = 'titanicSoundEnabled';
+  const orderStorageKey = 'titanicGuestOrders';
+  let soundEnabled = localStorage.getItem(soundStorageKey) !== 'false';
+  let audioContext = null;
+  let currentItem = null;
+  let quantity = 1;
+  let lastModalTrigger = null;
+
+  function updateAudioButton() {
+    audioButton.textContent = soundEnabled ? '🔊' : '🔇';
+    audioButton.setAttribute('aria-pressed', String(!soundEnabled));
+    audioButton.setAttribute('aria-label', soundEnabled ? 'كتم الأصوات' : 'تشغيل الأصوات');
+    audioButton.title = soundEnabled ? 'كتم الأصوات' : 'تشغيل الأصوات';
+  }
+
+  function getAudioContext() {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return null;
+    if (!audioContext) audioContext = new AudioContextClass();
+    if (audioContext.state === 'suspended') audioContext.resume().catch(() => {});
+    return audioContext;
+  }
+
+  function playTone(frequency, duration, waveform, volume, delay = 0) {
+    if (!soundEnabled) return;
+    const context = getAudioContext();
+    if (!context) return;
+    const start = context.currentTime + delay;
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    oscillator.type = waveform;
+    oscillator.frequency.setValueAtTime(frequency, start);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(volume, start + 0.018);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+    oscillator.connect(gain);
+    gain.connect(context.destination);
+    oscillator.start(start);
+    oscillator.stop(start + duration + 0.03);
+  }
+
+  function playClick() {
+    playTone(1500, .075, 'sine', .035);
+    playTone(2200, .045, 'sine', .018, .025);
+  }
+
+  function playFlip() {
+    playTone(420, .18, 'triangle', .025);
+    playTone(250, .24, 'sine', .018, .045);
+  }
+
+  function playRoyalChime() {
+    playTone(880, .42, 'sine', .045);
+    playTone(1174.66, .52, 'sine', .035, .12);
+    playTone(1567.98, .62, 'sine', .025, .24);
+  }
+
+  audioButton.addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    localStorage.setItem(soundStorageKey, String(soundEnabled));
+    updateAudioButton();
+    if (soundEnabled) playClick();
+  });
+  updateAudioButton();
+
+  document.addEventListener('pointerdown', () => {
+    if (soundEnabled) getAudioContext();
+  }, { once: true, passive: true });
+
+  document.addEventListener('click', event => {
+    if (!soundEnabled) return;
+    if (event.target.closest('#titanicAudioToggle, #titanicConfirmOrder, #titanicQtyPlus, #titanicQtyMinus')) return;
+    if (event.target.closest('#vipCard')) {
+      playFlip();
+      return;
+    }
+    if (event.target.closest('.menu-item, button, .seat-option, .filter-btn, .glass-card, .offers')) {
+      playClick();
+    }
+  }, true);
+
+  const ship = additionRoot.querySelector('.titanic-live-ship');
+  const header = document.querySelector('.site-header');
+  if (header && ship) header.insertAdjacentElement('afterend', ship);
+
+  const hero = document.querySelector('.hero');
+  const radar = additionRoot.querySelector('.titanic-live-radar');
+  if (hero && radar) hero.insertAdjacentElement('afterend', radar);
+
+  const menuSection = document.getElementById('menuGrid')?.closest('.section');
+  const orderLog = document.getElementById('titanicOrderLog');
+  if (menuSection && orderLog) menuSection.insertAdjacentElement('afterend', orderLog);
+
+  const radarStatus = document.getElementById('titanicRadarStatus');
+  function useRadarSimulation() {
+    radarStatus.textContent = 'الرادار يعمل بالمحاكاة الحية؛ موقعكم محفوظ لكم.';
+  }
+  if ('geolocation' in navigator) {
+    navigator.geolocation.getCurrentPosition(
+      position => {
+        const latitude = position.coords.latitude.toFixed(3);
+        const longitude = position.coords.longitude.toFixed(3);
+        radarStatus.textContent = `تم التقاط موقعكم بنجاح 📡 · ${latitude}، ${longitude}`;
+      },
+      useRadarSimulation,
+      { enableHighAccuracy: false, maximumAge: 60000, timeout: 8000 }
+    );
+    window.setTimeout(() => {
+      if (radarStatus.textContent === 'جارٍ تهيئة الرادار…') useRadarSimulation();
+    }, 8500);
+  } else {
+    useRadarSimulation();
+  }
+  document.getElementById('titanicRadarTest').addEventListener('click', () => {
+    const screen = additionRoot.querySelector('.titanic-radar-screen');
+    screen.animate(
+      [{ filter: 'brightness(1)' }, { filter: 'brightness(1.9)' }, { filter: 'brightness(1)' }],
+      { duration: 650, easing: 'ease-out' }
+    );
+    playRoyalChime();
+  });
+
+  const stories = {
+    'قهوة تركية ملكية': 'حبوب قهوة منتقاة تُطحن ناعماً وتُحضّر على نار هادئة حتى يعلو وجهها العطِر؛ فنجان دافئ يُقدَّم على مهل كحكاية ملكية ترافق سكون النيل.',
+    'كابتشينو تيتانيك': 'إسبريسو غني يلتقي بحليب مخملي مبخّر، وتُزيّن رغوته برفق لتكتمل لحظة دافئة تجمع توازن النكهة وأناقة التقديم.',
+    'شاي كرك': 'شاي فاخر يُغلى بهدوء مع الحليب والهيل ونفحات التوابل، حتى تتآلف مكوناته في مذاق دافئ يليق بضيافتكم.',
+    'لاتيه زعفران': 'إسبريسو ناعم وحليب مخملي تزيّنهما لمسة زعفران عطرة؛ مزيج يُحضّر بعناية ليمنح الأمسية دفئاً خاصاً.',
+    'عصير مانجو طازج': 'ثمار مانجو منتقاة تُخلط طازجة بقوام غني، وتُقدّم باردة لتمنح ضيوفنا انتعاشاً مشرقاً في كل رشفة.',
+    'ليمون بالنعناع': 'ليمون طازج ونعناع أخضر يُحضّران مع الثلج في مزيج منعش تتلألأ نكهته كنسيم النيل.',
+    'موهيتو النيل': 'ليمون ونعناع طازجان مع فقاعات رقيقة وثلج منعش؛ يُمزج كل شيء بعناية ليصل إليكم بطابع صيفي أنيق.',
+    'تشيز كيك ملكي': 'طبقات كريمية ناعمة تستقر فوق قاعدة مقرمشة، تُحضّر بعناية وتُقدّم بلمسة حلوة تليق بأمسية على متن تيتانيك.',
+    'براونيز الشوكولاتة': 'شوكولاتة غنية تُخبز حتى تحتفظ بقلبها الطري وقوامها الفاخر، ثم تُقدّم دافئة لتكون ختاماً شهياً لرحلتكم.'
+  };
+
+  function getMenuItems() {
+    try {
+      return typeof menuItems !== 'undefined' ? menuItems : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function formatPrice(amount) {
+    return `${new Intl.NumberFormat('ar-EG').format(amount)} جنيه مصري`;
+  }
+
+  function loadOrders() {
+    try {
+      const orders = JSON.parse(localStorage.getItem(orderStorageKey) || '[]');
+      return Array.isArray(orders) ? orders : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveOrders(orders) {
+    try {
+      localStorage.setItem(orderStorageKey, JSON.stringify(orders.slice(-30)));
+    } catch (_) {}
+  }
+
+  function renderOrders() {
+    const list = document.getElementById('titanicOrderList');
+    const orders = loadOrders();
+    list.replaceChildren();
+    if (!orders.length) {
+      const empty = document.createElement('li');
+      empty.className = 'titanic-order-entry';
+      empty.textContent = 'تنتظركم لحظات ضيافة مختارة.';
+      list.appendChild(empty);
+      return;
+    }
+    orders.slice().reverse().forEach(order => {
+      const entry = document.createElement('li');
+      entry.className = 'titanic-order-entry';
+      entry.textContent = `طلب ${order.id} · ${order.name} · الكمية ${new Intl.NumberFormat('ar-EG').format(order.quantity)} · ${formatPrice(order.total)}`;
+      list.appendChild(entry);
+    });
+  }
+
+  const backdrop = document.getElementById('titanicOrderBackdrop');
+  const modal = backdrop.querySelector('.titanic-order-modal');
+  const quantityOutput = document.getElementById('titanicQty');
+  const totalOutput = document.getElementById('titanicOrderTotal');
+
+  function updateTotal() {
+    if (!currentItem) return;
+    quantityOutput.textContent = new Intl.NumberFormat('ar-EG').format(quantity);
+    totalOutput.textContent = `الإجمالي: ${formatPrice(currentItem.price * quantity)}`;
+  }
+
+  function openOrder(item, trigger) {
+    currentItem = item;
+    quantity = 1;
+    lastModalTrigger = trigger;
+    document.getElementById('titanicModalTitle').textContent = item.name;
+    document.getElementById('titan
 </body>
 </html>
